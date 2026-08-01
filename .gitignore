@@ -68,9 +68,10 @@ instance/
 # Scrapy stuff:
 .scrapy
 
-# Environment variables
+# Environment variables (keep secrets local; allow template)
 .env
 .env.*
+!.env.example
 
 # Virtual env
 venv/
