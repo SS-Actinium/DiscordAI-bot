@@ -154,7 +154,7 @@ Version SSOT: `helpers.__version__` · changelog: `CHANGELOG.md`.
 
 ## Audit remediation (v0.3.0)
 
-Addressed findings from AETHER 30-member audit (2026-08-05): docs parity, brand footer, AuthZ, privacy, budgets, key exhaustion logic, Docker hardening, tests/CI, ops surfaces, safety prompts. Details: `CHANGELOG.md`, optional `AUDIT-AETHER-30-2026-08-05.md`.
+Addressed findings from the 2026-08-05 multi-department audit: docs parity, brand footer, AuthZ, privacy, budgets, key exhaustion logic, Docker hardening, tests/CI, ops surfaces, and safety prompts. See `CHANGELOG.md`.
 
 ---
 
