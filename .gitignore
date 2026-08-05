@@ -88,3 +88,6 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+# Grok tooling
+.grok/
+

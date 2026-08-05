@@ -1,300 +1,165 @@
 # Discord AI Bot
 
-A Discord bot that integrates with either Anthropic's Claude or Google's Gemini AI models to respond to user prompts.
+**Version:** 0.3.0  
+**Stack:** Python 3.11 · [discord.py](https://github.com/Rapptz/discord.py) hybrid commands · Gemini → Groq → OpenRouter  
+
+A production-hardened Discord bot with multi-provider AI failover, key pools, cooldowns, guild/role gates, and privacy controls for chat summarization.
+
+> **Not Claude/Anthropic.** Providers are **Google Gemini**, **Groq**, and **OpenRouter** only.
+
+---
 
 ## Features
 
-- Respond to `!ask <prompt>` commands using AI models
-- Supports both Claude (Anthropic) and Gemini (Google) as AI providers
-- Simple ping and info commands for bot status
-- Configurable via environment variables
-- Ready for deployment to various platforms (Heroku, Render, Railway, Docker, VPS)
+| Area | What you get |
+|------|----------------|
+| AI | `ask`, `roast`, `summarize`, `choose`, `@mention` short ask |
+| Fun | `meme`, `dankmeme`, `funfact` |
+| Ops | `ping`, `info`, `usage`, `privacy`, `help` |
+| Hybrid | Prefix (`!` default) **and** slash `/` |
+| Providers | Gemini → Groq → OpenRouter cascade + multi-key rotation |
+| Safety | Role/guild allowlists, AI budgets, MIME allowlist, admin ops |
+| Privacy | Summarize requires Manage Messages (default); names anonymized |
 
-## Setup Instructions
+---
 
-### Prerequisites
+## Commands
 
-- Python 3.8 or higher
-- Discord account
-- Discord Developer Application with a bot
-- API key for either:
-  - [Anthropic Claude](https://console.anthropic.com/)
-  - OR [Google Gemini (Google AI Studio)](https://makersuite.google.com/app/apikey)
+| Command | Description | Notes |
+|---------|-------------|--------|
+| `/help` · `!help` | Command list | Light cooldown |
+| `/ask` · `!ask` | Ask AI | Optional image; reply-context on prefix |
+| `/roast` · `!roast` | Light roast | Others need Manage Messages (default) |
+| `/summarize` · `!summarize` | Recent chat summary | Manage Messages + anonymize |
+| `/choose` · `!choose` | `A \| B \| C` | AI pick |
+| `@Bot hi` | Short AI reply | Same AI budgets |
+| `/meme` `/dankmeme` `/funfact` | Fun | Meme API / randfacts |
+| `/privacy` | Data notice | Names Gemini, Groq, OpenRouter, meme-api |
+| `/info` `/usage` | Status / counters | Key details & usage: **admins** by default |
+| `/ping` | Latency | |
 
-### 1. Create Discord Bot Application
+---
 
-1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
-2. Click "New Application", give it a name
-3. Go to "Bot" tab → "Add Bot"
-4. Under "Privileged Gateway Intents", enable:
-   - **SERVER MEMBERS INTENT** (optional)
-   - **MESSAGE CONTENT INTENT** (required to read message content)
-5. Under "Bot" tab, click "Copy" to get your **Bot Token** (keep it secret!)
-6. Under "OAuth2" → "URL Generator":
-   - Select scopes: `bot`
-   - Select bot permissions: `Send Messages`, `View Channels`, `Read Message History`
-   - Copy the generated URL and invite the bot to your server
+## Prerequisites
 
-### 2. Get API Keys
+- Python **3.11+** (3.10 may work; CI uses 3.11)
+- Discord application + bot token
+- At least one AI key: **Gemini** and/or **Groq** and/or **OpenRouter**
 
-#### For Claude (Anthropic):
-- Sign up at https://console.anthropic.com/
-- Create an API key under your account settings
-- Save it as `ANTHROPIC_API_KEY`
+### Discord Developer Portal
 
-#### For Gemini (Google):
-- Go to https://makersuite.google.com/app/apikey
-- Create an API key
-- Save it as `GEMINI_API_KEY`
+1. [Discord Developer Portal](https://discord.com/developers/applications) → New Application → Bot  
+2. Enable **Message Content Intent** (required)  
+3. OAuth2 → URL Generator:
+   - **Scopes:** `bot`, `applications.commands`
+   - **Bot permissions:** Send Messages, Embed Links, Read Message History, View Channels  
+4. Invite the bot with the generated URL  
 
-### 3. Setup Local Development
+---
+
+## Quick start
 
 ```bash
-# Clone or create the project folder
-mkdir discord_bot && cd discord_bot
-
-# Copy the files from this repository (or copy-paste the provided code)
-
-# Create a virtual environment (recommended)
+git clone https://github.com/SS-Actinium/DiscordAI-bot.git
+cd DiscordAI-bot
 python -m venv venv
-source venv/bin/activate   # On Windows: venv\Scripts\activate
-
-# Install dependencies
+# Windows: venv\Scripts\activate
+# Unix:    source venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 4. Configure Environment Variables
-
-Create a `.env` file in the project root with:
-
-```
-DISCORD_TOKEN=your_discord_bot_token_here
-# Choose ONE of the following:
-ANTHROPIC_API_KEY=your_anthropic_key_here   # for Claude
-# OR
-GEMINI_API_KEY=your_gemini_key_here         # for Gemini
-AI_PROVIDER=claude   # or "gemini"
-COMMAND_PREFIX=!     # optional, default is "!"
-```
-
-You can copy `.env.example` to `.env` and fill in your values.
-
-### 5. Run the Bot Locally
-
-```bash
+cp .env.example .env
+# edit .env — set DISCORD_TOKEN and at least one AI key
 python main.py
 ```
 
-You should see: `Logged in as <Bot Name>#1234`
+---
 
-### 6. Usage in Discord
+## Environment
 
-In any channel where the bot has permission, type:
+Copy `.env.example` → `.env`. Important variables:
 
-```
-!ask What is the capital of France?
-```
+| Variable | Purpose |
+|----------|---------|
+| `DISCORD_TOKEN` | Bot token (**required**) |
+| `GEMINI_API_KEY` / `_2` / `GEMINI_API_KEYS` | Gemini keys |
+| `GROQ_API_KEY` / … | Groq keys |
+| `OPENROUTER_API_KEY` / … | OpenRouter keys |
+| `GEMINI_MODEL` | Default `gemini-2.0-flash` |
+| `GROQ_MODEL` | Default `llama-3.1-8b-instant` |
+| `OPENROUTER_MODEL` | Default free Llama 3.3 instruct |
+| `AI_COOLDOWN_SECONDS` | Per-user AI command cooldown (default 10) |
+| `LIGHT_COOLDOWN_SECONDS` | help/ping/meme (default 3) |
+| `GLOBAL_AI_CONCURRENCY` | Max concurrent AI calls (default 3) |
+| `GUILD_AI_PER_MINUTE` | Per-guild AI budget (default 20) |
+| `USER_AI_PER_MINUTE` | Per-user AI budget (default 6) |
+| `ALLOWED_GUILD_IDS` | Comma snowflakes; empty = all |
+| `AI_ALLOWED_ROLE_IDS` | Empty = all members (subject to other gates) |
+| `ALLOW_DMS` | Default `false` |
+| `OPS_REQUIRE_ADMIN` | Restrict full `/info` + `/usage` (default `true`) |
+| `SUMMARIZE_REQUIRE_MANAGE_MESSAGES` | Default `true` |
+| `SUMMARIZE_ANONYMIZE` | Default `true` |
+| `AI_TIMEOUT_SECONDS` | Overall AI wall clock (default 45) |
+| `GUILD_SYNC_ID` | Optional guild for faster slash sync in dev |
 
-The bot will reply with the AI's response.
+See `.env.example` for the full list.
 
-Other commands:
-- `!ping` - Check if bot is responsive
-- `!info` - Shows bot information
+---
 
-## Deployment Options
+## Deploy
 
-### Option A: Render (Free tier available)
+### Docker
 
-1. Push code to a GitHub repository
-2. In Render dashboard → "New" → "Web Service"
-3. Connect your repo
-4. Set:
-   - **Environment**: Python 3
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `python main.py`
-5. Under "Environment", add:
-   - `DISCORD_TOKEN`
-   - `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`
-   - `AI_PROVIDER`
-   - `COMMAND_PREFIX` (optional)
-6. Deploy!
-
-### Option B: Railway (Free tier available)
-
-1. Push code to GitHub
-2. In Railway → "New Project" → "Deploy from GitHub"
-3. Set environment variables similarly
-4. Railway will auto-detect the start command or you can set it manually
-
-### Option C: Docker (Anywhere)
-
-1. Create a `Dockerfile` (see below)
-2. Build and run:
-   ```bash
-   docker build -t discord-ai-bot .
-   docker run -d --name discord-bot \
-     -e DISCORD_TOKEN=your_token \
-     -e ANTHROPIC_API_KEY=your_key \
-     -e AI_PROVIDER=claude \
-     discord-ai-bot
-   ```
-
-### Option D: VPS / Cloud VM (AWS EC2, DigitalOcean, etc.)
-
-1. Transfer files to your server
-2. Install Python 3.8+ and pip
-3. Follow the local setup steps above
-4. Consider using a process manager like `pm2` or `systemd` to keep the bot running.
-
-### Option E: Heroku (Free tier discontinued, but hobby tier works)
-
-1. Install Heroku CLI
-2. Login: `heroku login`
-3. Create app: `heroku create your-bot-name`
-4. Set config vars:
-   ```bash
-   heroku config:set DISCORD_TOKEN=your_token
-   heroku config:set ANTHROPIC_API_KEY=your_anthropic_key   # or GEMINI_API_KEY
-   heroku config:set AI_PROVIDER=claude   # or gemini
-   ```
-5. Deploy:
-   ```bash
-   git init
-   heroku git:remote -a your-bot-name
-   git add .
-   git commit -m "Initial commit"
-   git push heroku main
-   ```
-
-### Dockerfile (Optional)
-
-```dockerfile
-FROM python:3.11-slim
-
-WORKDIR /app
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY . .
-
-ENV PYTHONUNBUFFERED=1
-
-CMD ["python", "main.py"]
+```bash
+docker build -t discord-ai-bot .
+docker run -d --name discord-bot --env-file .env --restart unless-stopped discord-ai-bot
 ```
 
-### .gitignore (Recommended)
+Or:
 
-```
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-
-# C extensions
-*.so
-
-# Distribution / packaging
-.Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# PyInstaller
-#  Usually these files are written by a python script from a manifest
-#  before pyinstaller executes and injects elements that Don't want to be in the exe
-#  and therefore do not trigger the pyinstaller cleanup.
-#  *.manifest
-#  *.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
-
-# Translations
-*.mo
-*.pot
-
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-media
-
-# Flask stuff:
-instance/
-.webassets-cache
-
-# Scrapy stuff:
-.scrapy
-
-# Environment variables
-.env
-.env.*
-
-# Virtual env
-venv/
-ENV/
-env/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
+```bash
+docker compose up -d
 ```
 
-## Notes & Best Practices
+Image runs as non-root (`uid 10001`). `.dockerignore` keeps `.env` / `venv` out of the build context.
 
-- **Never commit your `.env` file** – add it to `.gitignore`
-- Keep your bot token and API keys secret
-- The bot only responds to commands that start with the prefix `!` (configurable)
-- For production, consider setting up logging and error handling
-- Respect Discord's rate limits and Terms of Service
-- If you experience rate limits from the AI provider, consider adding retry logic or caching
+### Render / Railway / VPS
 
-## Troubleshooting
+- **Start:** `python main.py`  
+- **Env:** set the same variables as `.env.example` (not legacy Claude keys)  
+- Use a process supervisor (`systemd`, Docker `restart: unless-stopped`) — this is a **websocket client**, not an HTTP server (no HTTP healthcheck).
 
-- **Bot not responding**: Ensure the `MESSAGE CONTENT INTENT` is enabled in the Discord Developer Portal.
-- **API errors**: Verify your API key is correct and has sufficient quota.
-- **Dependency issues**: Try upgrading pip and reinstalling: `python -m pip install --upgrade pip` then `pip install -r requirements.txt`
-- **Command not found**: Check that the command prefix matches what you set in `.env`
+---
+
+## Privacy & security
+
+- Prompts, optional images, and summarize history are sent to **third-party** Gemini / Groq / OpenRouter APIs.  
+- Memes: **meme-api.com**.  
+- No durable chat store on disk; `/usage` is RAM-only and resets on restart.  
+- Prefer private/single-guild installs unless you set `ALLOWED_GUILD_IDS`, role gates, and tight budgets.  
+- Never commit `.env`. Rotate tokens if leaked.
+
+---
+
+## Development
+
+```bash
+pip install -r requirements.txt
+pytest -q
+```
+
+CI: `.github/workflows/ci.yml` — install, syntax check, pytest.
+
+Version SSOT: `helpers.__version__` · changelog: `CHANGELOG.md`.
+
+---
+
+## Audit remediation (v0.3.0)
+
+Addressed findings from AETHER 30-member audit (2026-08-05): docs parity, brand footer, AuthZ, privacy, budgets, key exhaustion logic, Docker hardening, tests/CI, ops surfaces, safety prompts. Details: `CHANGELOG.md`, optional `AUDIT-AETHER-30-2026-08-05.md`.
+
+---
 
 ## License
 
-MIT License – feel free to modify and deploy as you wish!
+MIT — modify and deploy as you wish.
 
-Happy coding! 🚀
+**Happy shipping.**

@@ -1,0 +1,13 @@
+# Discord AI Bot — local/production helper
+# Usage:
+#   cp .env.example .env   # fill secrets
+#   docker compose up -d
+
+services:
+  bot:
+    build: .
+    container_name: discord-ai-bot
+    env_file:
+      - .env
+    restart: unless-stopped
+    # No HTTP healthcheck — Discord gateway bots are websocket clients.

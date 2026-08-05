@@ -1,6 +1,7 @@
-discord.py>=2.3.0
-python-dotenv>=1.0.0
-google-genai
-openai>=1.0.0
-randfacts
-aiohttp>=3.8.0
+discord.py==2.7.1
+python-dotenv==1.2.2
+google-genai==2.16.0
+openai==2.52.0
+randfacts==0.24.4
+aiohttp==3.14.3
+pytest==8.3.5
