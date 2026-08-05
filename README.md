@@ -49,11 +49,12 @@ A production-hardened Discord bot with multi-provider AI failover, key pools, co
 ### Discord Developer Portal
 
 1. [Discord Developer Portal](https://discord.com/developers/applications) → New Application → Bot  
-2. Enable **Message Content Intent** (required)  
-3. OAuth2 → URL Generator:
+2. **Bot → Privileged Gateway Intents → enable MESSAGE CONTENT INTENT** (required for `!` commands and `@mention`)  
+3. Copy the bot token into `.env` as `DISCORD_TOKEN`  
+4. OAuth2 → URL Generator:
    - **Scopes:** `bot`, `applications.commands`
    - **Bot permissions:** Send Messages, Embed Links, Read Message History, View Channels  
-4. Invite the bot with the generated URL  
+5. Invite the bot with the generated URL  
 
 ---
 
@@ -126,6 +127,32 @@ Image runs as non-root (`uid 10001`). `.dockerignore` keeps `.env` / `venv` out 
 - **Start:** `python main.py`  
 - **Env:** set the same variables as `.env.example` (not legacy Claude keys)  
 - Use a process supervisor (`systemd`, Docker `restart: unless-stopped`) — this is a **websocket client**, not an HTTP server (no HTTP healthcheck).
+
+---
+
+## Troubleshooting
+
+### `PrivilegedIntentsRequired`
+
+Discord rejected the gateway login because **Message Content Intent** is off.
+
+1. https://discord.com/developers/applications → your app → **Bot**  
+2. **Privileged Gateway Intents** → turn **ON** *Message Content Intent*  
+3. Save → restart: `python main.py`  
+
+Do **not** need Presence or Server Members intents for this bot.
+
+### `PyNaCl is not installed` / `davey is not installed`
+
+Safe to ignore unless you add **voice** features. This bot is text-only.
+
+### Install deps
+
+```bash
+pip install -r requirements.txt
+```
+
+(Note: the file is `requirements.txt`, plural.)
 
 ---
 

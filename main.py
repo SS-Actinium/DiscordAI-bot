@@ -1272,7 +1272,26 @@ def main() -> None:
     gemini_pool, groq_pool, openrouter_pool = _build_pools()
     if not (gemini_pool.enabled or groq_pool.enabled or openrouter_pool.enabled):
         raise SystemExit("Need GEMINI_API_KEY and/or GROQ_API_KEY and/or OPENROUTER_API_KEY")
-    bot.run(DISCORD_TOKEN)
+    try:
+        bot.run(DISCORD_TOKEN)
+    except discord.errors.PrivilegedIntentsRequired:
+        raise SystemExit(
+            "\n"
+            "Discord Privileged Intent required: MESSAGE CONTENT\n"
+            "This bot needs it for prefix commands (!ask) and @mentions.\n\n"
+            "Fix (Developer Portal):\n"
+            "  1. Open https://discord.com/developers/applications\n"
+            "  2. Select your bot application\n"
+            "  3. Left sidebar → Bot\n"
+            "  4. Scroll to Privileged Gateway Intents\n"
+            "  5. Enable: MESSAGE CONTENT INTENT\n"
+            "  6. Save changes\n"
+            "  7. Re-run: python main.py\n\n"
+            "Optional (not required by this bot):\n"
+            "  - SERVER MEMBERS INTENT — leave off unless you add member features\n"
+            "  - PRESENCE INTENT — leave off\n"
+            "Voice warnings (PyNaCl / davey) are safe to ignore if you do not use voice.\n"
+        ) from None
 
 
 if __name__ == "__main__":
