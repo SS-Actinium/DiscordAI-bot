@@ -91,3 +91,8 @@ Thumbs.db
 # Grok tooling
 .grok/
 
+
+# Local audit reports (do not push)
+AUDIT-*.md
+*_AUDIT*.md
+
